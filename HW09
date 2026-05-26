@@ -1,0 +1,148 @@
+// SXPickupComponent.h
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/StaticMeshComponent.h"
+#include "SXPickupComponent.generated.h"
+
+class ASXPlayerCharacter;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnPickUp, ASXPlayerCharacter*, InPickUpCharacter);
+
+UCLASS(Blueprintable, BlueprintType, ClassGroup = (Custom), meta = (BlueprintSpawnableComponent))
+class SHOOTERX_API USXPickupComponent : public UStaticMeshComponent
+{
+	GENERATED_BODY()
+
+public:	
+	USXPickupComponent();
+
+protected:
+	virtual void BeginPlay() override;
+
+	UFUNCTION()
+	void HandleOnComponentBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
+
+public:
+	UPROPERTY(BlueprintAssignable)
+	FOnPickUp OnPickUp;
+
+// SXPickupComponent.cpp
+
+
+#include "Component/SXPickupComponent.h"
+#include "Character/SXPlayerCharacter.h"
+
+USXPickupComponent::USXPickupComponent()
+{
+	PrimaryComponentTick.bCanEverTick = false;
+}
+
+void USXPickupComponent::BeginPlay()
+{
+	Super::BeginPlay();
+
+	OnComponentBeginOverlap.AddDynamic(this, &ThisClass::HandleOnComponentBeginOverlap);
+}
+
+void USXPickupComponent::HandleOnComponentBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+{
+	ASXPlayerCharacter* OverlappedCharacter = Cast<ASXPlayerCharacter>(OtherActor);
+	if (IsValid(OverlappedCharacter) == true)
+	{
+		OnPickUp.Broadcast(OverlappedCharacter);
+
+		OnComponentBeginOverlap.RemoveAll(this);
+	}
+}
+
+// SXWeapon.h
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "SXWeapon.generated.h"
+
+class ASXPlayerCharacter;
+class USXPickupComponent;
+
+UCLASS()
+class SHOOTERX_API ASXWeapon : public AActor
+{
+	GENERATED_BODY()
+	
+public:	
+	ASXWeapon();
+	
+	USXPickupComponent* GetPickupComponent() const { return PickupComponent; }
+
+protected:
+	virtual void BeginPlay() override;
+
+	UFUNCTION()
+	void HandleOnPickUp(ASXPlayerCharacter* InPickUpCharacter);
+
+protected:
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<USXPickupComponent> PickupComponent;
+	
+	UPROPERTY(EditDefaultsOnly)
+	FName AttachSocketName = TEXT("hand_rSocket");
+
+};
+
+// SXWeapon.cpp
+
+
+#include "Item/SXWeapon.h"
+#include "Component/SXPickupComponent.h"
+#include "Character/SXPlayerCharacter.h"
+
+ASXWeapon::ASXWeapon()
+{
+	PrimaryActorTick.bCanEverTick = false;
+
+	PickupComponent = CreateDefaultSubobject<USXPickupComponent>(TEXT("PickupComponent"));
+	SetRootComponent(PickupComponent);
+}
+
+void ASXWeapon::BeginPlay()
+{
+	Super::BeginPlay();
+	
+	PickupComponent->OnPickUp.AddDynamic(this, &ThisClass::HandleOnPickUp);
+}
+
+void ASXWeapon::HandleOnPickUp(ASXPlayerCharacter* InPickUpCharacter)
+{
+	UE_LOG(LogTemp, Error, TEXT("HandleOnPickUp(%s)"), *InPickUpCharacter->GetName());
+}
+
+// SXWeapon.cpp
+
+
+...
+
+void ASXWeapon::HandleOnPickUp(ASXPlayerCharacter* InPickUpCharacter)
+{
+	if (IsValid(InPickUpCharacter) == false)
+	{
+		return;
+	}
+
+	UE_LOG(LogTemp, Error, TEXT("HandleOnPickUp(%s)"), *InPickUpCharacter->GetName());
+	
+	PickupComponent->SetSimulatePhysics(false);
+	SetActorEnableCollision(false);
+		
+	FAttachmentTransformRules AttachmentRules(
+		EAttachmentRule::SnapToTarget, 
+		true);
+		
+	AttachToComponent(
+		InPickUpCharacter->GetMesh(), 
+		AttachmentRules, 
+		AttachSocketName);
+}
