@@ -1,0 +1,121 @@
+```cpp
+// ModuleAndPlugin.Target.cs
+
+...
+
+public class ModuleAndPluginTarget : TargetRules
+{
+	public ModuleAndPluginTarget(TargetInfo Target) : base(Target)
+	{
+		...
+		ExtraModuleNames.Add("Temporary");
+	}
+}
+
+```
+
+```cpp
+// ModuleAndPluginEditor.Target.cs
+
+...
+
+public class ModuleAndPluginEditorTarget : TargetRules
+{
+	public ModuleAndPluginEditorTarget(TargetInfo Target) : base(Target)
+	{
+		...
+		ExtraModuleNames.Add("Temporary");
+	}
+}
+
+```
+
+// ModuleAndPlugin.uproject
+
+{
+	...,
+	"Modules": [
+		...,
+		{
+			"Name": "ModuleAndPlugin",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"AdditionalDependencies": [
+				...,
+				"Temporary"
+			]
+		}
+	],
+	"Plugins": [
+		{
+			...
+		},  
+		{
+			"Name": "Temporary",
+			"Enabled": true
+		}
+	]
+}
+
+```cpp
+// TemporaryActor.h
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "TemporaryActor.generated.h"
+
+UCLASS()
+class TEMPORARY_API ATemporaryActor : public AActor
+{
+	GENERATED_BODY()
+	
+public:	
+	ATemporaryActor();
+
+protected:
+	virtual void BeginPlay() override;
+
+};
+
+```
+
+```cpp
+// TemporaryActor.cpp
+
+#include "TemporaryActor.h"
+#include "Kismet/KismetSystemLibrary.h"
+
+ATemporaryActor::ATemporaryActor()
+{
+	PrimaryActorTick.bCanEverTick = false;
+}
+
+void ATemporaryActor::BeginPlay()
+{
+	Super::BeginPlay();
+	
+	UKismetSystemLibrary::PrintString(this, TEXT("ATemporaryActor::BeginPlay()"));
+}
+
+```
+
+```cpp
+// ModuleAndPluginCharacter.cpp
+
+...
+#include "Temporary/TemporaryActor.h"
+
+...
+
+void AModuleAndPluginCharacter::BeginPlay()
+{
+	...
+
+	GetWorld()->SpawnActor(ATemporaryActor::StaticClass());
+}
+
+...
+
+```
