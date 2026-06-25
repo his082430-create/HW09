@@ -1,0 +1,246 @@
+```cpp
+// ModuleAndPlugin.Target.cs
+
+using UnrealBuildTool;
+using System.Collections.Generic;
+
+public class ModuleAndPluginTarget : TargetRules
+{
+	public ModuleAndPluginTarget(TargetInfo Target) : base(Target)
+	{
+		Type = TargetType.Game;
+		DefaultBuildSettings = BuildSettingsVersion.V5;
+		IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_5;
+		ExtraModuleNames.Add("ModuleAndPlugin");
+		ExtraModuleNames.Add("Test");
+	}
+}
+
+```
+
+```cpp
+// ModuleAndPluginEditor.Target.cs
+
+using UnrealBuildTool;
+using System.Collections.Generic;
+
+public class ModuleAndPluginEditorTarget : TargetRules
+{
+	public ModuleAndPluginEditorTarget(TargetInfo Target) : base(Target)
+	{
+		Type = TargetType.Editor;
+		DefaultBuildSettings = BuildSettingsVersion.V5;
+		IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_5;
+		ExtraModuleNames.Add("ModuleAndPlugin");
+		ExtraModuleNames.Add("Test");
+	}
+}
+```
+
+```cpp
+// TestActor.h
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "TestActor.generated.h"
+
+UCLASS()
+class TEST_API ATestActor : public AActor
+{
+	GENERATED_BODY()
+	
+public:	
+	ATestActor();
+
+protected:
+	virtual void BeginPlay() override;
+
+};
+
+```
+
+```cpp
+// TestActor.cpp
+
+#include "TestActor.h"
+#include "Kismet/KismetSystemLibrary.h"
+
+ATestActor::ATestActor()
+{
+	PrimaryActorTick.bCanEverTick = false;
+}
+
+// Called when the game starts or when spawned
+void ATestActor::BeginPlay()
+{
+	Super::BeginPlay();
+	
+	UKismetSystemLibrary::PrintString(this, TEXT("ATestActor::BeginPlay()"));
+}
+
+```
+
+```cpp
+// ModuleAndPluginCharacter.h
+
+...
+class AModuleAndPluginCharacter : public ACharacter
+{
+	...
+	
+public:
+	...
+	
+	virtual void BeginPlay() override;
+	
+};
+
+```
+
+```cpp
+// ModuleAndPluginCharacter.cpp
+
+...
+#include "Test/TestActor.h"
+
+...
+
+void AModuleAndPluginCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+
+	GetWorld()->SpawnActor(ATestActor::StaticClass());
+}
+
+...
+
+```
+
+```cpp
+// Temporary.uplugin <- 이건 지워야함.
+
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Temporary",
+	"Description": "",
+	"Category": "Other",
+	"CreatedBy": "",
+	"CreatedByURL": "",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"SupportURL": "",
+	"CanContainContent": true,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "Temporary",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}
+```
+
+```cpp
+// Temporary.Build.cs
+
+using UnrealBuildTool;
+
+public class Temporary : ModuleRules
+{
+	public Temporary(ReadOnlyTargetRules Target) : base(Target)
+	{
+		PCHUsage = ModuleRules.PCHUsageMode.UseExplicitOrSharedPCHs;
+		
+		PublicIncludePaths.AddRange(
+			new string[] {
+				// ... add public include paths required here ...
+			}
+			);
+				
+		
+		PrivateIncludePaths.AddRange(
+			new string[] {
+				// ... add other private include paths required here ...
+			}
+			);
+			
+		
+		PublicDependencyModuleNames.AddRange(
+			new string[]
+			{
+				"Core",
+				// ... add other public dependencies that you statically link with here ...
+			}
+			);
+			
+		
+		PrivateDependencyModuleNames.AddRange(
+			new string[]
+			{
+				"CoreUObject",
+				"Engine",
+				"Slate",
+				"SlateCore",
+				// ... add private dependencies that you statically link with here ...	
+			}
+			);
+		
+		
+		DynamicallyLoadedModuleNames.AddRange(
+			new string[]
+			{
+				// ... add any modules that your module loads dynamically here ...
+			}
+			);
+	}
+}
+
+```
+
+```cpp
+// Temporary.h
+
+#pragma once
+
+#include "Modules/ModuleManager.h"
+
+class FTemporaryModule : public IModuleInterface
+{
+public:
+
+	/** IModuleInterface implementation */
+	virtual void StartupModule() override;
+	virtual void ShutdownModule() override;
+};
+
+```
+
+```cpp
+// Temporary.cpp
+
+#include "Temporary.h"
+
+#define LOCTEXT_NAMESPACE "FTemporaryModule"
+
+void FTemporaryModule::StartupModule()
+{
+	// This code will execute after your module is loaded into memory; the exact timing is specified in the .uplugin file per-module
+}
+
+void FTemporaryModule::ShutdownModule()
+{
+	// This function may be called during shutdown to clean up your module.  For modules that support dynamic reloading,
+	// we call this function before unloading the module.
+}
+
+#undef LOCTEXT_NAMESPACE
+	
+IMPLEMENT_MODULE(FTemporaryModule, Temporary)
+```
